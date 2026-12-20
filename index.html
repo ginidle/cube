@@ -187,16 +187,21 @@ textarea{min-height:64px;resize:vertical}
     btn.disabled=false;
   };
 
-  render([]);
-  window.claude && claude.use('db').then(function(d){
-    if(!d){document.getElementById('warn').hidden=false; document.getElementById('toggle').hidden=true; return}
-    start(d);
-    return claude.use('user').then(function(u){
-      if(!u) return; return u.can('data.write').then(function(ok){
-        if(ok===false){canWrite=false; document.getElementById('warn').hidden=false; document.getElementById('toggle').hidden=true}
-      });
-    });
-  }).catch(function(){});
+  var SEED=[{"id": "p1", "name": "PHOTOBOOM 自助照相館 貼紙拍貼機｜台中勤美", "address": "403臺中市西區美村路一段117巷23號1樓", "hours": "14:00–21:00", "note": "📸 勤美商圈的自助拍貼機，可以跟勤美術館排在同一段路線。", "who": "建立者", "createdAt": 1, "links": [{"label": "Google 地圖分享", "url": "https://share.google/YM2OQNjXbjdX7wpJp"}, {"label": "Threads 貼文", "url": "https://www.threads.com/share/F2It2Sb61"}]}, {"id": "p2", "name": "勤美術館《After the Rain》", "address": "台中市西區館前路79號", "hours": "週二至週日 10:00–18:00，週一休館（12/25 週五有開）", "note": "🫧 地下一樓有 6 公尺高的「泡泡樹」New Spring，泡泡落下碰到就化成薄霧。展覽全票 NT$350。晚上 17:00–21:30 館前有 8 公尺聖誕樹聲光秀，順路逛勤美草悟聖誕村。", "who": "建立者", "createdAt": 2, "links": [{"label": "Google 地圖分享", "url": "https://share.google/P9sDHrn5RPKwvkt6L"}, {"label": "泡泡樹 ELLE 報導", "url": "https://www.elle.com/tw/life/style/g74308008/cmp-inspiration-after-the-rain-2026/"}]}];
+  var KEY='xmas-places-v1';
+  function load(){try{var t=localStorage.getItem(KEY); if(t) return JSON.parse(t)}catch(e){} return SEED.slice()}
+  function saveL(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+  var data=SEED.slice(), subs=[];
+  function emit(){subs.forEach(function(f){f({docs:data.map(function(o){return {id:o.id,data:function(){return o}}})})})}
+  var fake={
+    collection:function(){return {
+      onSnapshot:function(n){subs.push(n);emit();return function(){}},
+      add:function(o){o.id='l'+Date.now();data.push(o);saveL(data);emit();return Promise.resolve()}
+    }},
+    doc:function(p){var id=p.split('/')[1];return {delete:function(){data=data.filter(function(o){return o.id!==id});saveL(data);emit();return Promise.resolve()}}}
+  };
+  canWrite=false; document.getElementById('toggle').hidden=true;
+  start(fake);
 })();
 </script>
 </body>
